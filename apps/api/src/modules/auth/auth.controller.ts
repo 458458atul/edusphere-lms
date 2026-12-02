@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { registerSchema, loginSchema } from './auth.schema';
+import { prisma } from '../../config/prisma';
+import { AuthRequest } from '../../middlewares/auth.middleware';
 
 export class AuthController {
   static async register(req: Request, res: Response) {
@@ -36,6 +38,36 @@ export class AuthController {
         return res.status(400).json({ error: error.errors[0].message });
       }
       res.status(401).json({ error: error.message });
+    }
+  }
+
+  static async getMe(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          role: true,
+          createdAt: true,
+        },
+      });
+
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      res.status(200).json({
+        status: 'success',
+        data: user,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
     }
   }
 }
