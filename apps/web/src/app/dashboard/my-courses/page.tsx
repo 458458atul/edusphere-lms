@@ -39,7 +39,7 @@ export default function MyCoursesPage() {
   const handlePublish = async (courseId: string) => {
     try {
       await api.patch(`/courses/${courseId}`, { status: 'PUBLISHED' });
-      fetchMyCourses();
+      fetchMyCourses(); // List refresh karo
     } catch (err) {
       alert('Failed to publish course');
     }
@@ -85,8 +85,10 @@ export default function MyCoursesPage() {
                         Publish Now
                       </button>
                     )}
+                    
+                    {/* YAHAN MANAGE CONTENT KA LINK HAI */}
                     <Link
-                      href={`/dashboard/courses/${course.id}`}
+                      href={`/dashboard/courses/${course.id}/manage`}
                       className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md text-sm hover:bg-gray-50"
                     >
                       Manage Content
