@@ -2,19 +2,20 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import authRoutes from './modules/auth/auth.routes';
+import courseRoutes from './modules/course/course.routes';
 import { prisma } from './config/prisma';
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.API_PORT || 4000;
+const PORT = process.env.API_PORT || 4005;
 
 // Middlewares
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Health Check Route
+// Health Check
 app.get('/health', async (req: Request, res: Response) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -30,6 +31,7 @@ app.get('/health', async (req: Request, res: Response) => {
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/courses', courseRoutes);
 
 // 404 Route
 app.use((req: Request, res: Response) => {
