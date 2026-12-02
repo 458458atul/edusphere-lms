@@ -63,7 +63,7 @@ export default function DashboardPage() {
             <h1 className="text-xl font-bold text-blue-600">EduSphere</h1>
             <div className="flex items-center space-x-6">
               
-              {/* YAHAN MY COURSES KA LINK HAI */}
+              {/* MY COURSES KA LINK */}
               {(role === 'INSTRUCTOR' || role === 'ADMIN' || role === 'AUTHOR') && (
                 <Link href="/dashboard/my-courses" className="text-sm font-medium text-gray-700 hover:text-blue-600">
                   My Courses
@@ -120,9 +120,13 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="bg-gray-50 px-6 py-3 border-t border-gray-100">
-                  <button className="w-full bg-white border border-blue-600 text-blue-600 py-2 rounded-md hover:bg-blue-50 transition font-medium text-sm">
+                  {/* VIEW COURSE KA LINK */}
+                  <Link 
+                    href={`/dashboard/courses/${course.id}`} 
+                    className="block w-full text-center bg-white border border-blue-600 text-blue-600 py-2 rounded-md hover:bg-blue-50 transition font-medium text-sm"
+                  >
                     View Course
-                  </button>
+                  </Link>
                 </div>
               </div>
             ))}
