@@ -1,0 +1,309 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://edusphere:edusphere_dev@localhost:53925/edusphere?schema=public"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum Role {
+  LEARNER
+  INSTRUCTOR
+  AUTHOR
+  ASSESSOR
+  ADMIN
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum AssessmentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+  GRADED
+  RETURNED
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         Role     @default(LEARNER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  courses       Course[]      @relation("AuthorCourses")
+  enrollments   Enrollment[]
+  progress      Progress[]
+  attempts      Attempt[]
+  submissions   Submission[]
+  rubricScores  RubricScore[] @relation("AssessorScores")
+  certificates  Certificate[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+model Course {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  authorId    String
+  author      User         @relation("AuthorCourses", fields: [authorId], references: [id], onDelete: Restrict)
+  status      CourseStatus @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  topics       Topic[]
+  enrollments  Enrollment[]
+  certificates Certificate[]
+
+  @@map("courses")
+}
+
+model Topic {
+  id        String   @id @default(uuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  order     Int
+  createdAt DateTime @default(now())
+
+  lessons Lesson[]
+
+  @@map("topics")
+}
+
+model Lesson {
+  id           String   @id @default(uuid())
+  topicId      String
+  topic        Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  title        String
+  contentUrl   String?
+  order        Int
+  isLocked     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  progress      Progress[]
+  assessment    Assessment?
+  assignment    Assignment?
+  prerequisites LessonPrerequisite[] @relation("LessonPrerequisites")
+  isPrereqFor   LessonPrerequisite[] @relation("LessonIsPrereqFor")
+
+  @@map("lessons")
+}
+
+model LessonPrerequisite {
+  id                   String @id @default(uuid())
+  lessonId             String
+  lesson               Lesson @relation("LessonPrerequisites", fields: [lessonId], references: [id], onDelete: Cascade)
+  prerequisiteLessonId String
+  prerequisiteLesson   Lesson @relation("LessonIsPrereqFor", fields: [prerequisiteLessonId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, prerequisiteLessonId])
+  @@map("lesson_prerequisites")
+}
+
+model Enrollment {
+  id          String           @id @default(uuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  status      EnrollmentStatus @default(ACTIVE)
+  enrolledAt  DateTime         @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+model Progress {
+  id          String         @id @default(uuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status      ProgressStatus @default(NOT_STARTED)
+  completedAt DateTime?
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([userId, lessonId])
+  @@map("progress")
+}
+
+model Assessment {
+  id           String           @id @default(uuid())
+  lessonId     String           @unique
+  lesson       Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title        String
+  passingScore Int              @default(70)
+  attemptLimit Int              @default(3)
+  status       AssessmentStatus @default(DRAFT)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  versions AssessmentVersion[]
+
+  @@map("assessments")
+}
+
+model AssessmentVersion {
+  id           String     @id @default(uuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  version      Int        @default(1)
+  publishedAt  DateTime   @default(now())
+
+  questions Question[]
+  attempts  Attempt[]
+
+  @@unique([assessmentId, version])
+  @@map("assessment_versions")
+}
+
+model Question {
+  id                  String            @id @default(uuid())
+  assessmentVersionId String
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Cascade)
+  type                String            
+  prompt              String
+  optionsJson         Json?
+  correctAnswerJson   Json?
+  createdAt           DateTime          @default(now())
+
+  @@map("questions")
+}
+
+model Attempt {
+  id                  String            @id @default(uuid())
+  userId              String
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessmentVersionId String
+  assessmentVersion   AssessmentVersion @relation(fields: [assessmentVersionId], references: [id], onDelete: Cascade)
+  startedAt           DateTime          @default(now())
+  submittedAt         DateTime?
+  score               Float?
+  status              AttemptStatus     @default(IN_PROGRESS)
+
+  answers AttemptAnswer[]
+
+  @@map("attempts")
+}
+
+model AttemptAnswer {
+  id         String  @id @default(uuid())
+  attemptId  String
+  attempt    Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  answerJson Json
+  isCorrect  Boolean?
+
+  @@unique([attemptId, questionId])
+  @@map("attempt_answers")
+}
+
+model Assignment {
+  id         String   @id @default(uuid())
+  lessonId   String   @unique
+  lesson     Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title      String
+  dueDate    DateTime?
+  rubricJson Json?
+  createdAt  DateTime @default(now())
+
+  submissions Submission[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id           String           @id @default(uuid())
+  assignmentId String
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileUrl      String?
+  submittedAt  DateTime         @default(now())
+  status       SubmissionStatus @default(SUBMITTED)
+
+  rubricScores RubricScore[]
+
+  @@map("submissions")
+}
+
+model RubricScore {
+  id           String     @id @default(uuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  criterion    String
+  score        Float
+  feedback     String?
+  assessorId   String
+  assessor     User       @relation("AssessorScores", fields: [assessorId], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+
+  @@map("rubric_scores")
+}
+
+model Certificate {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId          String
+  course            Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  certificateNumber String   @unique
+  issuedAt          DateTime @default(now())
+  pdfUrl            String?
+
+  @@map("certificates")
+}
