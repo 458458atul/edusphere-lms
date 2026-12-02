@@ -7,6 +7,7 @@ import topicRoutes from './modules/topic/topic.routes';
 import lessonRoutes from './modules/lesson/lesson.routes';
 import enrollmentRoutes from './modules/enrollment/enrollment.routes';
 import progressRoutes from './modules/progress/progress.routes';
+import assessmentRoutes from './modules/assessment/assessment.routes';
 import { prisma } from './config/prisma';
 
 dotenv.config();
@@ -33,6 +34,7 @@ app.use('/api/v1/topics', topicRoutes);
 app.use('/api/v1/lessons', lessonRoutes);
 app.use('/api/v1/enrollments', enrollmentRoutes);
 app.use('/api/v1/progress', progressRoutes);
+app.use('/api/v1/assessments', assessmentRoutes);
 
 app.use((req: Request, res: Response) => {
   res.status(404).json({ error: 'Route not found' });
