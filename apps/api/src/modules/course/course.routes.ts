@@ -4,29 +4,19 @@ import { authenticate, requireRole } from '../../middlewares/auth.middleware';
 
 const router = Router();
 
-// Public (koi bhi dekh sakta hai)
+// Public route (sab dekh sakte hain)
 router.get('/', CourseController.getAll);
-router.get('/:id', CourseController.getById);
 
-// Protected (sirf ADMIN/INSTRUCTOR/AUTHOR)
+// Protected routes
 router.use(authenticate);
 
-router.post(
-  '/',
-  requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'),
-  CourseController.create
-);
+// Route for Instructor's own courses (Ye /:id se PEHLE hona chahiye)
+router.get('/my', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), CourseController.getMy);
 
-router.patch(
-  '/:id',
-  requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'),
-  CourseController.update
-);
-
-router.delete(
-  '/:id',
-  requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'),
-  CourseController.delete
-);
+// Baaki routes
+router.get('/:id', CourseController.getById);
+router.post('/', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), CourseController.create);
+router.patch('/:id', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), CourseController.update);
+router.delete('/:id', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), CourseController.delete);
 
 export default router;

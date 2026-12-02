@@ -35,6 +35,17 @@ export class CourseService {
     return courses;
   }
 
+  static async getMyCourses(authorId: string) {
+    return await prisma.course.findMany({
+      where: { authorId },
+      include: {
+        author: { select: { id: true, fullName: true } },
+        _count: { select: { topics: true, enrollments: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   static async getCourseById(courseId: string) {
     const course = await prisma.course.findUnique({
       where: { id: courseId },

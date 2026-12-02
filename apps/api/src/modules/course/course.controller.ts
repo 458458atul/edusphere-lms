@@ -37,6 +37,19 @@ export class CourseController {
     }
   }
 
+  static async getMy(req: AuthRequest, res: Response) {
+    try {
+      const courses = await CourseService.getMyCourses(req.user!.userId);
+      res.status(200).json({
+        status: 'success',
+        results: courses.length,
+        data: courses,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+
   static async getById(req: AuthRequest, res: Response) {
     try {
       // Yahan 'as string' add kiya gaya hai
