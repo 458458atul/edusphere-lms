@@ -39,7 +39,10 @@ export class CertificateService {
   static async getMyCertificates(userId: string) {
     return await prisma.certificate.findMany({
       where: { userId },
-      include: { course: { select: { title: true } } },
+      include: { 
+        course: { select: { title: true } },
+        user: { select: { fullName: true } }
+      },
     });
   }
 }

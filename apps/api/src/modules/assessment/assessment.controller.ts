@@ -15,6 +15,37 @@ export class AssessmentController {
     }
   }
 
+  static async createWithQuestions(req: AuthRequest, res: Response) {
+    try {
+      const { lessonId, title, passingScore, questions } = req.body;
+      
+      if (!lessonId || !title || !questions || questions.length === 0) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const assessment = await AssessmentService.createAssessment(
+        { lessonId, title, passingScore: passingScore || 70, attemptLimit: 3 },
+        req.user!.userId,
+        req.user!.role
+      );
+
+      const result = await AssessmentService.addQuestions(
+        assessment.id,
+        questions,
+        req.user!.userId,
+        req.user!.role
+      );
+
+      res.status(201).json({ 
+        status: 'success', 
+        message: 'Assessment created and published successfully',
+        data: { assessmentId: assessment.id, ...result } 
+      });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  }
+
   static async addQuestions(req: AuthRequest, res: Response) {
     try {
       const assessmentId = req.params.id as string;

@@ -35,8 +35,6 @@ function CourseContent() {
   
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
-  
-  // Naya State: Progress aur Certificate ke liye
   const [progress, setProgress] = useState<any>(null);
   const [claiming, setClaiming] = useState(false);
 
@@ -44,7 +42,7 @@ function CourseContent() {
     if (courseId) {
       fetchCourseDetails();
       checkEnrollment();
-      fetchProgress(); // Progress check karo
+      fetchProgress();
     }
   }, [courseId]);
 
@@ -97,13 +95,12 @@ function CourseContent() {
     try {
       await api.post(`/progress/lesson/${lessonId}/complete`);
       alert('Lesson marked as completed!');
-      fetchProgress(); // Progress refresh karo
+      fetchProgress();
     } catch (err: any) {
       alert(err.response?.data?.error || 'Failed to complete lesson');
     }
   };
 
-  // Naya Function: Certificate Claim karne ke liye
   const handleClaimCertificate = async () => {
     try {
       setClaiming(true);
@@ -120,7 +117,6 @@ function CourseContent() {
   if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
   if (!course) return null;
 
-  // Check karo ki course 100% complete hua hai ya nahi
   const isCourseCompleted = progress && progress.totalLessons > 0 && progress.completedLessons === progress.totalLessons;
 
   return (
@@ -136,7 +132,6 @@ function CourseContent() {
             <p className="text-gray-600 mb-4">{course.description || 'No description provided.'}</p>
             <p className="text-sm text-gray-500">Instructor: <span className="font-medium">{course.author.fullName}</span></p>
             
-            {/* Progress Bar */}
             {isEnrolled && progress && (
               <div className="mt-4">
                 <div className="flex justify-between text-sm mb-1">
@@ -165,7 +160,6 @@ function CourseContent() {
               </button>
             )}
 
-            {/* Claim Certificate Button (Sirf tab dikhega jab course 100% complete ho) */}
             {isCourseCompleted && (
               <button 
                 onClick={handleClaimCertificate}
@@ -206,7 +200,7 @@ function CourseContent() {
                       {isEnrolled ? (
                         <div className="flex items-center space-x-4">
                           <Link 
-                            href={`/dashboard/courses/${courseId}/assessment`} 
+                            href={`/dashboard/courses/${courseId}/assessment?lessonId=${lesson.id}`} 
                             className="text-sm text-orange-600 hover:text-orange-800 font-medium underline"
                           >
                             Take Quiz

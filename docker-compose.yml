@@ -38,7 +38,6 @@ services:
     container_name: edusphere-api
     restart: unless-stopped
     environment:
-      # YAHAN DATABASE URL FIX KIYA HAI (localhost:53925 ki jagah postgres:5432)
       - DATABASE_URL=postgresql://edusphere:edusphere_dev@postgres:5432/edusphere?schema=public
       - REDIS_URL=redis://redis:6379
       - JWT_SECRET=super_secret_jwt_key_123
@@ -52,6 +51,20 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  prisma-studio:
+    image: node:20-alpine
+    container_name: edusphere-prisma-studio
+    working_dir: /app
+    volumes:
+      - ./apps/api:/app
+    command: npx prisma studio
+    ports:
+      - "5556:5555"  # Yahan port 5556 kar diya hai
+    environment:
+      - DATABASE_URL=postgresql://edusphere:edusphere_dev@postgres:5432/edusphere?schema=public
+    depends_on:
+      - postgres
 
   analytics:
     build:

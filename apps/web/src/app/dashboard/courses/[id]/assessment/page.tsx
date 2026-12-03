@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import Link from 'next/link';
 
 function AssessmentContent() {
   const params = useParams();
-  const router = useRouter();
+  const searchParams = useSearchParams();
   const courseId = params.id as string;
+  const lessonId = searchParams.get('lessonId'); // URL se lessonId uthayega
 
   const [assessment, setAssessment] = useState<any>(null);
   const [attempt, setAttempt] = useState<any>(null);
@@ -19,18 +20,24 @@ function AssessmentContent() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Hum maan rahe hain ki course ke pehle lesson par assessment hai (example ke liye)
-    // Asal app mein, assessment lesson ke andar hota hai
-    fetchAssessment();
-  }, []);
+    if (lessonId) {
+      fetchAssessment();
+    } else {
+      setError('No lesson selected for this quiz.');
+      setLoading(false);
+    }
+  }, [lessonId]);
 
   const fetchAssessment = async () => {
     try {
-      // Hardcoded lesson ID jo humne pehle banayi thi (What is HTML?)
-      const res = await api.get(`/assessments/lesson/09cb4a92-a525-4b40-ae73-80c0535e5b8a`);
-      setAssessment(res.data.data);
+      const res = await api.get(`/assessments/lesson/${lessonId}`);
+      if (!res.data.data) {
+        setError('No quiz available for this lesson yet.');
+      } else {
+        setAssessment(res.data.data);
+      }
     } catch (err: any) {
-      setError('No published assessment found for this course.');
+      setError('No quiz available for this lesson yet.');
     } finally {
       setLoading(false);
     }
@@ -69,9 +76,13 @@ function AssessmentContent() {
   };
 
   if (loading) return <div className="p-8 text-center text-black">Loading assessment...</div>;
-  if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
+  if (error) return (
+    <div className="p-8 text-center">
+      <p className="text-red-600 font-medium mb-4">{error}</p>
+      <Link href={`/dashboard/courses/${courseId}`} className="text-blue-600 underline">Go back to course</Link>
+    </div>
+  );
 
-  // Result View
   if (result) {
     return (
       <div className="min-h-screen bg-gray-50 p-8 flex items-center justify-center">
@@ -94,9 +105,8 @@ function AssessmentContent() {
     );
   }
 
-  // Quiz View
-  const latestVersion = assessment.versions[0];
-  const questions = latestVersion.questions;
+  const latestVersion = assessment?.versions?.[0];
+  const questions = latestVersion?.questions || [];
 
   return (
     <div className="min-h-screen bg-gray-50 p-8">
@@ -146,9 +156,6 @@ function AssessmentContent() {
                 >
                   {submitting ? 'Submitting...' : 'Submit Answers'}
                 </button>
-                {Object.keys(answers).length < questions.length && (
-                  <p className="text-sm text-red-500 mt-2">Please answer all questions before submitting.</p>
-                )}
               </div>
             </div>
           )}

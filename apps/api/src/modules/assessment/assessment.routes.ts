@@ -7,6 +7,8 @@ const router = Router();
 router.use(authenticate);
 
 router.post('/', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), AssessmentController.create);
+// YE NAYA ROUTE HAI
+router.post('/create-with-questions', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), AssessmentController.createWithQuestions); 
 router.post('/:id/questions', requireRole('ADMIN', 'INSTRUCTOR', 'AUTHOR'), AssessmentController.addQuestions);
 router.get('/lesson/:lessonId', AssessmentController.getByLesson);
 
