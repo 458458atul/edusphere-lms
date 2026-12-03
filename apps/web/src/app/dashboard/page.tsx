@@ -70,6 +70,11 @@ export default function DashboardPage() {
                 </Link>
               )}
 
+              {/* MY CERTIFICATES KA LINK (NAYA) */}
+              <Link href="/dashboard/certificates" className="text-sm font-medium text-gray-700 hover:text-blue-600">
+                My Certificates
+              </Link>
+
               <span className="text-sm text-gray-600 capitalize">Role: {role}</span>
               <button 
                 onClick={handleLogout}

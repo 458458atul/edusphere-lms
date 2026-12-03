@@ -12,7 +12,7 @@ const registerSchema = z.object({
   fullName: z.string().min(2, 'Name required'),
   email: z.string().email('Invalid email'),
   password: z.string().min(6, 'Password must be 6+ characters'),
-  role: z.enum(['LEARNER', 'INSTRUCTOR']).default('LEARNER'),
+  role: z.enum(['LEARNER', 'INSTRUCTOR']), // <-- Default hata diya
 });
 
 type RegisterForm = z.infer<typeof registerSchema>;

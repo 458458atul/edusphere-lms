@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: edusphere_dev
       POSTGRES_DB: edusphere
     ports:
-      - "5432"  # Docker khud free port assign karega
+      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     container_name: edusphere-redis
     restart: unless-stopped
     ports:
-      - "6379"  # Docker khud free port assign karega
+      - "6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -30,6 +30,48 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: edusphere-api
+    restart: unless-stopped
+    environment:
+      # YAHAN DATABASE URL FIX KIYA HAI (localhost:53925 ki jagah postgres:5432)
+      - DATABASE_URL=postgresql://edusphere:edusphere_dev@postgres:5432/edusphere?schema=public
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=super_secret_jwt_key_123
+      - JWT_REFRESH_SECRET=super_secret_refresh_key_123
+      - PYTHON_SERVICE_URL=http://analytics:8000
+      - API_PORT=4005
+    ports:
+      - "4005:4005"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  analytics:
+    build:
+      context: ./apps/analytics
+      dockerfile: Dockerfile
+    container_name: edusphere-analytics
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: edusphere-web
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4005/api/v1
+    ports:
+      - "3005:3005"
+    depends_on:
+      - api
 
 volumes:
   pgdata:

@@ -1,4 +1,7 @@
 import { prisma } from '../../config/prisma';
+import axios from 'axios';
+
+const PYTHON_SERVICE_URL = process.env.PYTHON_SERVICE_URL || 'http://localhost:8000';
 
 export class AssessmentService {
   static async createAssessment(data: { lessonId: string; title: string; passingScore: number; attemptLimit: number }, userId: string, role: string) {
@@ -34,7 +37,6 @@ export class AssessmentService {
       throw new Error('You are not authorized to add questions');
     }
 
-    // Create new version
     const latestVersion = await prisma.assessmentVersion.findFirst({
       where: { assessmentId },
       orderBy: { version: 'desc' },
@@ -49,7 +51,6 @@ export class AssessmentService {
       },
     });
 
-    // Add questions
     for (const q of questions) {
       await prisma.question.create({
         data: {
@@ -62,7 +63,6 @@ export class AssessmentService {
       });
     }
 
-    // Publish assessment
     await prisma.assessment.update({
       where: { id: assessmentId },
       data: { status: 'PUBLISHED' },
@@ -80,13 +80,7 @@ export class AssessmentService {
           take: 1,
           include: {
             questions: {
-              select: {
-                id: true,
-                type: true,
-                prompt: true,
-                optionsJson: true,
-                // correctAnswerJson hide from learner
-              },
+              select: { id: true, type: true, prompt: true, optionsJson: true },
             },
           },
         },
@@ -105,7 +99,6 @@ export class AssessmentService {
     const version = assessment.versions[0];
     if (!version) throw new Error('No published version');
 
-    // Check attempt limit
     const attemptsCount = await prisma.attempt.count({
       where: { userId, assessmentVersionId: version.id },
     });
@@ -113,7 +106,6 @@ export class AssessmentService {
       throw new Error(`You have reached the maximum attempt limit (${assessment.attemptLimit})`);
     }
 
-    // Check if user is enrolled
     const lesson = await prisma.lesson.findUnique({
       where: { id: assessment.lessonId },
       include: { topic: true },
@@ -148,7 +140,6 @@ export class AssessmentService {
     if (attempt.userId !== userId) throw new Error('Unauthorized');
     if (attempt.status !== 'IN_PROGRESS') throw new Error('Attempt already submitted');
 
-    // Calculate score
     let correctCount = 0;
     const answerRecords = [];
 
@@ -169,12 +160,27 @@ export class AssessmentService {
     }
 
     const totalQuestions = attempt.assessmentVersion.questions.length;
-    const scorePercentage = Math.round((correctCount / totalQuestions) * 100);
 
-    // Save answers
+    // --- FASTAPI (PYTHON) CALL ---
+    let scorePercentage = 0;
+    let passed = false;
+
+    try {
+      const pythonRes = await axios.post(`${PYTHON_SERVICE_URL}/api/v1/grade`, {
+        correct_answers: correctCount,
+        total_questions: totalQuestions,
+        passing_score: attempt.assessmentVersion.assessment.passingScore,
+      });
+      scorePercentage = pythonRes.data.score_percentage;
+      passed = pythonRes.data.passed;
+    } catch (error) {
+      console.error("Python service failed, falling back to local calculation");
+      scorePercentage = Math.round((correctCount / totalQuestions) * 100);
+      passed = scorePercentage >= attempt.assessmentVersion.assessment.passingScore;
+    }
+
     await prisma.attemptAnswer.createMany({ data: answerRecords });
 
-    // Update attempt
     const updatedAttempt = await prisma.attempt.update({
       where: { id: attempt.id },
       data: {
@@ -189,7 +195,7 @@ export class AssessmentService {
       score: scorePercentage,
       correctCount,
       totalQuestions,
-      passed: scorePercentage >= attempt.assessmentVersion.assessment.passingScore,
+      passed,
     };
   }
 }

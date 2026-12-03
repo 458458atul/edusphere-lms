@@ -3,9 +3,8 @@ generator client {
 }
 datasource db {
   provider = "postgresql"
-  url      = "postgresql://edusphere:edusphere_dev@localhost:53925/edusphere?schema=public"
+  url      = env("DATABASE_URL") 
 }
-
 // ==========================================
 // ENUMS
 // ==========================================
