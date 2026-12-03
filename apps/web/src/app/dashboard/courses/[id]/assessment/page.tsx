@@ -9,7 +9,7 @@ function AssessmentContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const courseId = params.id as string;
-  const lessonId = searchParams.get('lessonId'); // URL se lessonId uthayega
+  const lessonId = searchParams.get('lessonId');
 
   const [assessment, setAssessment] = useState<any>(null);
   const [attempt, setAttempt] = useState<any>(null);
@@ -114,17 +114,13 @@ function AssessmentContent() {
         <Link href={`/dashboard/courses/${courseId}`} className="text-sm text-blue-600 hover:underline mb-4 inline-block">
           &larr; Back to Course
         </Link>
-        
         <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
           <h1 className="text-2xl font-bold text-gray-900 mb-2">{assessment.title}</h1>
           <p className="text-gray-600 mb-8">Passing Score: {assessment.passingScore}%</p>
-
           {!attempt ? (
             <div className="text-center py-10">
               <p className="text-gray-600 mb-6">Ready to test your knowledge?</p>
-              <button onClick={startAttempt} className="bg-blue-600 text-white px-8 py-3 rounded-md text-lg font-medium hover:bg-blue-700 transition">
-                Start Quiz
-              </button>
+              <button onClick={startAttempt} className="bg-blue-600 text-white px-8 py-3 rounded-md text-lg font-medium hover:bg-blue-700 transition">Start Quiz</button>
             </div>
           ) : (
             <div className="space-y-8">
@@ -134,26 +130,15 @@ function AssessmentContent() {
                   <div className="space-y-3">
                     {q.optionsJson.map((opt: string, optIdx: number) => (
                       <label key={optIdx} className="flex items-center space-x-3 cursor-pointer">
-                        <input 
-                          type="radio" 
-                          name={q.id} 
-                          checked={answers[q.id] === optIdx}
-                          onChange={() => handleOptionChange(q.id, optIdx)}
-                          className="w-4 h-4 text-blue-600"
-                        />
+                        <input type="radio" name={q.id} checked={answers[q.id] === optIdx} onChange={() => handleOptionChange(q.id, optIdx)} className="w-4 h-4 text-blue-600" />
                         <span className="text-gray-700">{opt}</span>
                       </label>
                     ))}
                   </div>
                 </div>
               ))}
-              
               <div className="text-right">
-                <button 
-                  onClick={submitAttempt} 
-                  disabled={submitting || Object.keys(answers).length < questions.length}
-                  className="bg-green-600 text-white px-8 py-3 rounded-md font-medium hover:bg-green-700 transition disabled:opacity-50"
-                >
+                <button onClick={submitAttempt} disabled={submitting || Object.keys(answers).length < questions.length} className="bg-green-600 text-white px-8 py-3 rounded-md font-medium hover:bg-green-700 transition disabled:opacity-50">
                   {submitting ? 'Submitting...' : 'Submit Answers'}
                 </button>
               </div>
