@@ -8,6 +8,8 @@ import lessonRoutes from './modules/lesson/lesson.routes';
 import enrollmentRoutes from './modules/enrollment/enrollment.routes';
 import progressRoutes from './modules/progress/progress.routes';
 import assessmentRoutes from './modules/assessment/assessment.routes';
+
+import assignmentRoutes from './modules/assignment/assignment.routes';
 import certificateRoutes from './modules/certificate/certificate.routes'; // Naya import add kiya
 
 dotenv.config();
@@ -23,6 +25,8 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/health', async (req: Request, res: Response) => {
   res.status(200).json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
 });
+
+app.use('/api/v1/assignments', assignmentRoutes);
 
 // Routes
 app.use('/api/v1/auth', authRoutes);

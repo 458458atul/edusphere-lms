@@ -25,6 +25,10 @@ function ManageContent() {
   const [passingScore, setPassingScore] = useState(70);
   const [questions, setQuestions] = useState([{ prompt: '', options: ['', '', '', ''], correctIndex: 0 }]);
 
+  // Assignment States (NAYA)
+  const [assignmentTitle, setAssignmentTitle] = useState('');
+  const [assignmentLessonId, setAssignmentLessonId] = useState('');
+
   useEffect(() => {
     fetchCourse();
   }, [courseId]);
@@ -90,7 +94,6 @@ function ManageContent() {
     e.preventDefault();
     if (!selectedLessonId) return alert('Select a lesson for this quiz');
     
-    // Format questions for backend
     const formattedQuestions = questions.map(q => ({
       type: 'MCQ',
       prompt: q.prompt,
@@ -113,10 +116,22 @@ function ManageContent() {
     }
   };
 
+  // --- Assignment Handling (NAYA) ---
+  const handleCreateAssignment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignmentLessonId) return alert('Select a lesson for this assignment');
+    try {
+      await api.post('/assignments', { lessonId: assignmentLessonId, title: assignmentTitle });
+      alert('Assignment created!');
+      setAssignmentTitle('');
+    } catch (err: any) { 
+      alert(err.response?.data?.error || 'Failed to create assignment'); 
+    }
+  };
+
   if (loading) return <div className="p-8 text-center text-black">Loading...</div>;
   if (!course) return null;
 
-  // Saare lessons nikaalo
   const allLessons = course.topics.flatMap((t: any) => t.lessons);
 
   return (
@@ -155,6 +170,23 @@ function ManageContent() {
               </form>
             )}
           </div>
+        </div>
+
+        {/* --- ASSIGNMENT BUILDER (NAYA) --- */}
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-8">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Create Assignment</h2>
+          {allLessons.length === 0 ? (
+            <p className="text-gray-500">Add lessons first.</p>
+          ) : (
+            <form onSubmit={handleCreateAssignment} className="space-y-4">
+              <select value={assignmentLessonId} onChange={(e) => setAssignmentLessonId(e.target.value)} required className="w-full px-3 py-2 border rounded-md text-black">
+                <option value="">Select Lesson</option>
+                {allLessons.map((l: any) => <option key={l.id} value={l.id}>{l.title}</option>)}
+              </select>
+              <input type="text" placeholder="Assignment Title (e.g. Build a Calculator)" value={assignmentTitle} onChange={(e) => setAssignmentTitle(e.target.value)} required className="w-full px-3 py-2 border rounded-md text-black" />
+              <button type="submit" className="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700">Create Assignment</button>
+            </form>
+          )}
         </div>
 
         {/* --- ASSESSMENT BUILDER --- */}
@@ -210,7 +242,6 @@ function ManageContent() {
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-gray-500 mt-2">* Radio button se sahi jawab select karo</p>
                   </div>
                 ))}
               </div>
@@ -227,10 +258,33 @@ function ManageContent() {
           )}
         </div>
 
-        {/* Current Content Display (Waisa hi rahega) */}
+        {/* Current Content Display */}
         <div className="mt-12 bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          {/* ... (Purana structure display code) ... */}
+          <div className="bg-gray-100 px-6 py-4 border-b border-gray-200">
+            <h2 className="text-xl font-bold text-gray-800">Current Course Structure</h2>
+          </div>
+          <div className="p-6">
+            {course.topics.length === 0 ? (
+              <p className="text-gray-500">No content yet.</p>
+            ) : (
+              <div className="space-y-6">
+                {course.topics.map((topic: any) => (
+                  <div key={topic.id}>
+                    <h3 className="text-lg font-semibold text-gray-800 mb-2 border-b pb-2">📁 {topic.title}</h3>
+                    <ul className="pl-6 space-y-2">
+                      {topic.lessons.map((lesson: any) => (
+                        <li key={lesson.id} className="text-gray-600 flex items-center space-x-2">
+                          <span>📄</span> <span>{lesson.title}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
+
       </div>
     </div>
   );

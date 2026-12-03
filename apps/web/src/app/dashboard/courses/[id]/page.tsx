@@ -211,6 +211,12 @@ function CourseContent() {
                           >
                             Mark Complete
                           </button>
+<Link 
+  href={`/dashboard/courses/${courseId}/assignment?lessonId=${lesson.id}`} 
+  className="text-sm text-purple-600 hover:text-purple-800 font-medium underline ml-4"
+>
+  Submit Assignment
+</Link>
                         </div>
                       ) : (
                         <span className="text-xs text-gray-400">Enroll to start</span>
